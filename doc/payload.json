@@ -1,0 +1,119 @@
+{
+  "store": {
+    "id": 1,
+    "name": "Restaurante Sabor Caseiro",
+    "email": "contato@saborcaseiro.com",
+    "address": "Rua das Flores",
+    "number": "123",
+    "neighborhood": "Centro",
+    "city": {
+      "id": 10,
+      "name": "São Paulo",
+      "stay": {
+        "id": 1,
+        "name": "Sudeste",
+        "flow": {}
+      }
+    },
+    "area_activity": {
+      "id": 3,
+      "name": "Restaurante"
+    },
+    "categories": [
+      {
+        "id": 1,
+        "name": "Pratos Principais",
+        "products": [
+          {
+            "id": 101,
+            "description": "Feijoada completa",
+            "price": 39.9,
+            "quantity": 20,
+            "has_complement": true,
+            "images": [
+              "https://meusite.com/images/feijoada1.png",
+              "https://meusite.com/images/feijoada2.png"
+            ],
+            "complements": [
+              {
+                "id": 1,
+                "name": "Arroz Branco",
+                "price": 5.0
+              },
+              {
+                "id": 2,
+                "name": "Couve Refogada",
+                "price": 4.0
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "users": [
+      {
+        "id": 1,
+        "name": "Maria Souza",
+        "email": "maria@saborcaseiro.com",
+        "role": {
+          "id": 1,
+          "name": "Admin",
+          "permissions": [
+            {
+              "id": 1,
+              "name": "manage_products"
+            },
+            {
+              "id": 2,
+              "name": "view_orders"
+            }
+          ]
+        },
+        "addresses": [
+          {
+            "id": 1,
+            "street": "Av Paulista",
+            "number": "1000",
+            "neighborhood": "Bela Vista",
+            "city": "São Paulo",
+            "state": "SP",
+            "zipcode": "01310-000",
+            "is_active": true
+          }
+        ]
+      }
+    ],
+    "orders": [
+      {
+        "id": 9001,
+        "user_id": 1,
+        "product_id": 101,
+        "quantity": 2,
+        "total_price": 79.8,
+        "status": "pending"
+      }
+    ],
+    "subscription": {
+      "id": 1,
+      "start_date": "2025-01-01T00:00:00Z",
+      "end_date": "2025-12-31T23:59:59Z",
+      "status": "active",
+      "plan": {
+        "id": 1,
+        "name": "Plano Premium",
+        "description": "Plano mensal com suporte 24h",
+        "price": 299,
+        "billing_cycle": "monthly"
+      },
+      "payments": [
+        {
+          "id": 1,
+          "amount": 299,
+          "payment_date": "2025-01-01T00:00:00Z",
+          "payment_method": "credit_card",
+          "status": "paid"
+        }
+      ]
+    }
+  }
+}
