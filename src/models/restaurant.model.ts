@@ -16,6 +16,7 @@ export class Vendor {
     public created_at: Date,
     public updated_at: Date,
     public deleted_at?: Date,
-    public is_active: boolean = true
+    public is_active: boolean = true,
+    public has_real_time_tracking: boolean = false
   ) {}
 }

@@ -1,7 +1,14 @@
-import React from 'react';
-import { View, Text, FlatList, TouchableOpacity, Image, ActivityIndicator } from 'react-native';
-import { useVendors } from '@hooks/useVendors';
-import { Vendor } from '@services/VendorService';
+import React from "react";
+import {
+  View,
+  Text,
+  FlatList,
+  TouchableOpacity,
+  Image,
+  ActivityIndicator,
+} from "react-native";
+import { useVendors } from "@hooks/useVendors";
+import { Vendor } from "@service/VendorService";
 
 interface VendorListProps {
   navigation: any;
@@ -13,7 +20,9 @@ const VendorList: React.FC<VendorListProps> = ({ navigation }) => {
   const renderVendor = ({ item }: { item: Vendor }) => (
     <TouchableOpacity
       className="bg-white p-4 mb-3 rounded-lg shadow-sm"
-      onPress={() => navigation.navigate('RestaurantDetail', { vendorId: item.id })}
+      onPress={() =>
+        navigation.navigate("RestaurantDetail", { vendorId: item.id })
+      }
     >
       {item.banner_url && (
         <Image
@@ -22,30 +31,40 @@ const VendorList: React.FC<VendorListProps> = ({ navigation }) => {
           resizeMode="cover"
         />
       )}
-      
+
       <View className="flex-row items-center justify-between">
         <View className="flex-1">
-          <Text className="text-lg font-semibold text-gray-800">{item.name}</Text>
+          <Text className="text-lg font-semibold text-gray-800">
+            {item.name}
+          </Text>
           {item.description && (
             <Text className="text-sm text-gray-600 mt-1" numberOfLines={2}>
               {item.description}
             </Text>
           )}
-          
+
           <View className="flex-row items-center mt-2">
-            <Text className="text-sm text-gray-500">⭐ {item.rating.toFixed(1)}</Text>
+            <Text className="text-sm text-gray-500">
+              ⭐ {item.rating.toFixed(1)}
+            </Text>
             {item.delivery_time && (
-              <Text className="text-sm text-gray-500 ml-3">🕒 {item.delivery_time}</Text>
+              <Text className="text-sm text-gray-500 ml-3">
+                🕒 {item.delivery_time}
+              </Text>
             )}
             <Text className="text-sm text-gray-500 ml-3">
               🚚 R$ {item.delivery_fee.toFixed(2)}
             </Text>
           </View>
         </View>
-        
-        <View className={`px-2 py-1 rounded-full ${item.is_open ? 'bg-green-100' : 'bg-red-100'}`}>
-          <Text className={`text-xs font-medium ${item.is_open ? 'text-green-800' : 'text-red-800'}`}>
-            {item.is_open ? 'Aberto' : 'Fechado'}
+
+        <View
+          className={`px-2 py-1 rounded-full ${item.is_open ? "bg-green-100" : "bg-red-100"}`}
+        >
+          <Text
+            className={`text-xs font-medium ${item.is_open ? "text-green-800" : "text-red-800"}`}
+          >
+            {item.is_open ? "Aberto" : "Fechado"}
           </Text>
         </View>
       </View>
@@ -56,7 +75,9 @@ const VendorList: React.FC<VendorListProps> = ({ navigation }) => {
     return (
       <View className="flex-1 justify-center items-center">
         <ActivityIndicator size="large" color="#FF6B35" />
-        <Text className="mt-2 text-gray-600">Carregando estabelecimentos...</Text>
+        <Text className="mt-2 text-gray-600">
+          Carregando estabelecimentos...
+        </Text>
       </View>
     );
   }

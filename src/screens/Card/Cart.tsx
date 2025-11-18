@@ -1,14 +1,17 @@
 import { FlatList, SafeAreaView, Text, View } from "react-native";
 
-import { useTheme } from "@react-navigation/native";
+import { useTheme, useNavigation } from "@react-navigation/native";
 import HeaderComponent from "@components/Header";
 import AnimatedButton from "@components/AnimatedButton";
 import { useCart } from "@hooks/useCart";
 import CartCard from "../Order/components/CartCard";
+import { Navigation } from "src/types/RootStackParamList";
+import { AppRoutes } from "@constantes/routes";
 
 const CartScreen = () => {
   const { items, getSubtotal } = useCart();
   const { colors } = useTheme();
+  const navigation = useNavigation<Navigation>();
 
   const subtotal = getSubtotal();
   const serviceFee = subtotal * 0.05;
@@ -66,7 +69,7 @@ const CartScreen = () => {
 
         {items.length > 0 && (
           <View className="mt-3 mb-4">
-            <AnimatedButton>
+            <AnimatedButton onPress={() => navigation.navigate(AppRoutes.CHECKOUT)}>
               <View
                 style={{ backgroundColor: colors.primary }}
                 className="h-[56px] rounded-[100px] w-full flex justify-center items-center"

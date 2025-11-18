@@ -6,6 +6,7 @@ import PreloadScreen from "@screens/PreloadScreen/PreloadScreen";
 import RegisterScreen from "@screens/Register/Register";
 import RegisterAddressScreen from "@screens/RegisterAddress/RegisterAddress";
 import VerifyEmail from "@screens/VerifyEmail/VerifyEmail";
+import { NotificationPermission } from "@screens/NotificationPermission";
 import React from "react";
 
 const Stack = createNativeStackNavigator();
@@ -24,6 +25,7 @@ export function AuthStack() {
       <Stack.Screen name={AuthRoutes.REGISTER_ADDRESS} component={RegisterAddressScreen} />
       <Stack.Screen name={AuthRoutes.PRELOAD} component={PreloadScreen} />
       <Stack.Screen name={AuthRoutes.VERIFY_EMAIL} component={VerifyEmail} />
+      <Stack.Screen name={AuthRoutes.NOTIFICATION_PERMISSION} component={NotificationPermission} />
     </Stack.Navigator>
   );
 }

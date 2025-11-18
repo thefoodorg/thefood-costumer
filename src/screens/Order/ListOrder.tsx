@@ -1,15 +1,24 @@
 import HeaderComponent from "@components/Header";
-import { useTheme } from "@react-navigation/native";
+import { useTheme, useFocusEffect } from "@react-navigation/native";
 import { SafeAreaView, View } from "react-native";
-import { useState } from "react";
+import { useCallback } from "react";
 import SwipeTabs from "@components/ui/SwipeTabs";
 import { Text } from "react-native";
 import OngoingTab from "./components/OngoingTopTab";
 import HistoryTopTab from "./components/HistoryTopTab";
+import { useOrders } from "../../contexts/OrderContext";
 
 const ListOrderScreen = () => {
   const { colors } = useTheme();
-  const [activeTab, setActiveTab] = useState<number>(1);
+  const { syncWithAPI } = useOrders();
+
+  useFocusEffect(
+    useCallback(() => {
+      syncWithAPI();
+
+      return () => {};
+    }, [])
+  );
 
   const tabs = [
     {
@@ -19,7 +28,7 @@ const ListOrderScreen = () => {
     },
     {
       id: 2,
-      title: "Finalizados",
+      title: "Histórico",
       content: <HistoryTopTab />,
     },
   ];

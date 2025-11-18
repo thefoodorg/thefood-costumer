@@ -15,6 +15,9 @@ import { AppRoutes, AuthRoutes } from "@constantes/routes";
 import { useState } from "react";
 import AuthService from "@service/AuthService";
 import { useAuth } from "../../contexts/AuthContext";
+import { useNotificationPermissionCheck } from "@hooks/useNotificationPermissionCheck";
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { NotificationService } from '@service/NotificationService';
 
 const LoginScreen = () => {
   const { colors } = useTheme();
@@ -24,6 +27,7 @@ const LoginScreen = () => {
   const [password, setPassword] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
   const { login } = useAuth();
+  const { checkAndShowPermission, resetPermissionCheck } = useNotificationPermissionCheck();
 
   const authService = new AuthService();
 
@@ -37,8 +41,20 @@ const LoginScreen = () => {
     try {
       const response = await authService.login(email, password);
       
-      await login(response.access_token, response.refresh_token, response.user);
+      // Verificar permissão de notificação antes do login
+      const permissionStatus = await NotificationService.checkPermissionStatus();
+      const hasAsked = await AsyncStorage.getItem('@notification_permission_asked');
       
+      if (permissionStatus !== 'granted' && !hasAsked) {
+        // Navegar para tela de permissão antes de fazer login
+        (navigation as any).navigate(AuthRoutes.NOTIFICATION_PERMISSION, { 
+          loginData: response 
+        });
+        await AsyncStorage.setItem('@notification_permission_asked', 'true');
+        return; // Não fazer login ainda
+      }
+      
+      await login(response.access_token, response.refresh_token, response.user);
       console.log('Login realizado:', response);
     } catch (error) {
       console.error('Erro no login:', error);

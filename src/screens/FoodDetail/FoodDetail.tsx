@@ -2,6 +2,7 @@ import AntDesign from "@expo/vector-icons/AntDesign";
 import { useNavigation, useRoute, useTheme } from "@react-navigation/native";
 import AnimatedButton from "@components/AnimatedButton";
 import ImageCarousel from "@components/ImageCarousel";
+import QuantitySelector from "@components/QuantitySelector";
 import { AppRoutes, TabRoutes } from "@constantes/routes";
 import { Product } from "@models/product.model";
 import { useCart } from "@hooks/useCart";
@@ -123,7 +124,7 @@ const FoodDetailScreen = () => {
 
   const handleViewCart = () => {
     bottomSheetRef.current?.close();
-    navigation.navigate(AppRoutes.BOTTOM_TABS, { screen: TabRoutes.ORDER });
+    navigation.navigate(AppRoutes.CART);
   };
 
   return (
@@ -229,33 +230,11 @@ const FoodDetailScreen = () => {
         style={{ position: "absolute", bottom: 0 }}
         className="h-[100px] pb-[10px] w-full bg-[#fff] flex-row flex justify-between items-center pe-[16px] ps-[16px]"
       >
-        <View className="flex-row flex justify-center items-center gap-2">
-          <AnimatedButton onPress={handleDecreaseQuantity}>
-            <View
-              className={`w-[40px] h-[40px] rounded-[100px] flex justify-center items-center ${
-                quantity <= 1 ? "opacity-50" : "opacity-100"
-              }`}
-              style={{ borderColor: "#EAEAEA", borderWidth: 1 }}
-            >
-              <AntDesign
-                name="minus"
-                size={24}
-                color={quantity <= 1 ? "#ccc" : "black"}
-              />
-            </View>
-          </AnimatedButton>
-          <Text className="font-bold text-[19px] min-w-[30px] text-center">
-            {quantity}
-          </Text>
-          <AnimatedButton onPress={handleIncreaseQuantity}>
-            <View
-              className="w-[40px] h-[40px] rounded-[100px] flex justify-center items-center"
-              style={{ borderColor: "#EAEAEA", borderWidth: 1 }}
-            >
-              <AntDesign name="plus" size={24} color="black" />
-            </View>
-          </AnimatedButton>
-        </View>
+        <QuantitySelector
+          quantity={quantity}
+          onIncrease={handleIncreaseQuantity}
+          onDecrease={handleDecreaseQuantity}
+        />
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={handleAddToCart}

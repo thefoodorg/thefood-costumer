@@ -1,19 +1,5 @@
 import HttpClient from "@api/HttpClient";
-
-export interface PaymentRequest {
-  order_id: number;
-  method: 'PIX' | 'CARD' | 'CASH';
-  amount: number;
-}
-
-export interface Payment {
-  id: number;
-  order_id: number;
-  method: string;
-  amount: number;
-  status: string;
-  created_at: string;
-}
+import { Payment, PaymentRequest } from "@models/payment.model";
 
 class PaymentService {
   private http: HttpClient;
@@ -24,20 +10,83 @@ class PaymentService {
 
   public async processPayment(paymentData: PaymentRequest): Promise<Payment> {
     try {
-      const response = await this.http.post<Payment>("/payments", paymentData);
-      return response.data;
-    } catch (error) {
-      console.error("Erro ao processar pagamento:", error);
+      console.log('🔄 [FRONTEND] Enviando dados de pagamento:', JSON.stringify(paymentData, null, 2));
+      console.log('🔄 [FRONTEND] URL:', '/payments');
+      
+      const response = await this.http.post<any>("/payments", paymentData);
+      console.log('✅ [FRONTEND] Resposta recebida:', response.data);
+      
+      const data = response.data;
+
+      return new Payment(
+        data.id,
+        data.order_id,
+        data.vendor_id,
+        data.method,
+        data.amount,
+        data.status,
+        data.created_at,
+        data.asaas_payment_id,
+        data.asaas_customer_id,
+        data.pix_qr_code,
+        data.pix_copy_paste
+      );
+    } catch (error: any) {
+      console.error('🚨 [FRONTEND] Erro ao processar pagamento:', error);
+      console.error('🚨 [FRONTEND] Status:', error.response?.status);
+      console.error('🚨 [FRONTEND] Data:', error.response?.data);
+      console.error('🚨 [FRONTEND] Headers:', error.response?.headers);
       throw error;
     }
   }
 
   public async getPaymentsByOrder(orderId: number): Promise<Payment[]> {
     try {
-      const response = await this.http.get<Payment[]>(`/payments/order/${orderId}`);
-      return response.data;
+      const response = await this.http.get<any[]>(`/payments/order/${orderId}`);
+      return response.data.map(
+        (data) =>
+          new Payment(
+            data.id,
+            data.order_id,
+            data.vendor_id,
+            data.method,
+            data.amount,
+            data.status,
+            data.created_at,
+            data.asaas_payment_id,
+            data.asaas_customer_id,
+            data.pix_qr_code,
+            data.pix_copy_paste
+          )
+      );
     } catch (error) {
       console.error("Erro ao buscar pagamentos do pedido:", error);
+      throw error;
+    }
+  }
+
+  public async checkPaymentStatus(paymentId: string): Promise<Payment> {
+    try {
+      const response = await this.http.get<any>(
+        `/payments/status/${paymentId}`
+      );
+      const data = response.data;
+
+      return new Payment(
+        data.id,
+        data.order_id,
+        data.vendor_id,
+        data.method,
+        data.amount,
+        data.status,
+        data.created_at,
+        data.asaas_payment_id,
+        data.asaas_customer_id,
+        data.pix_qr_code,
+        data.pix_copy_paste
+      );
+    } catch (error) {
+      console.error("Erro ao verificar status do pagamento:", error);
       throw error;
     }
   }

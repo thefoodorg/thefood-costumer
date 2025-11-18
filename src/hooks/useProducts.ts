@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import ProductService, { Product } from '@services/ProductService';
+import { useState, useEffect } from "react";
+import ProductService, { Product } from "@service/ProductService";
 
 export const useProducts = (vendorId?: number) => {
   const [products, setProducts] = useState<Product[]>([]);
@@ -12,12 +12,12 @@ export const useProducts = (vendorId?: number) => {
     try {
       setLoading(true);
       setError(null);
-      const data = vendorId 
+      const data = vendorId
         ? await productService.getByVendor(vendorId)
         : await productService.getAll();
       setProducts(data);
     } catch (err) {
-      setError('Erro ao carregar produtos');
+      setError("Erro ao carregar produtos");
       console.error(err);
     } finally {
       setLoading(false);
@@ -28,7 +28,7 @@ export const useProducts = (vendorId?: number) => {
     try {
       return await productService.getById(id);
     } catch (err) {
-      console.error('Erro ao buscar produto:', err);
+      console.error("Erro ao buscar produto:", err);
       throw err;
     }
   };

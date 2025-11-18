@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import AuthService from '@services/AuthService';
+import { useState, useEffect } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import AuthService from "@service/AuthService";
 
 interface User {
   id: number;
@@ -33,8 +33,8 @@ export const useAuth = () => {
   const loadStoredAuth = async () => {
     try {
       const [storedToken, storedUser] = await AsyncStorage.multiGet([
-        '@thefood:token',
-        '@thefood:user'
+        "@thefood:token",
+        "@thefood:user",
       ]);
 
       const token = storedToken[1];
@@ -48,11 +48,11 @@ export const useAuth = () => {
           isAuthenticated: true,
         });
       } else {
-        setAuthState(prev => ({ ...prev, isLoading: false }));
+        setAuthState((prev) => ({ ...prev, isLoading: false }));
       }
     } catch (error) {
-      console.error('Erro ao carregar dados de autenticação:', error);
-      setAuthState(prev => ({ ...prev, isLoading: false }));
+      console.error("Erro ao carregar dados de autenticação:", error);
+      setAuthState((prev) => ({ ...prev, isLoading: false }));
     }
   };
 
@@ -62,8 +62,8 @@ export const useAuth = () => {
       const { access_token, user } = response;
 
       await AsyncStorage.multiSet([
-        ['@thefood:token', access_token],
-        ['@thefood:user', JSON.stringify(user)]
+        ["@thefood:token", access_token],
+        ["@thefood:user", JSON.stringify(user)],
       ]);
 
       setAuthState({
@@ -75,14 +75,14 @@ export const useAuth = () => {
 
       return { success: true };
     } catch (error) {
-      console.error('Erro no login:', error);
+      console.error("Erro no login:", error);
       return { success: false, error };
     }
   };
 
   const logout = async () => {
     try {
-      await AsyncStorage.multiRemove(['@thefood:token', '@thefood:user']);
+      await AsyncStorage.multiRemove(["@thefood:token", "@thefood:user"]);
       setAuthState({
         user: null,
         token: null,
@@ -90,7 +90,7 @@ export const useAuth = () => {
         isAuthenticated: false,
       });
     } catch (error) {
-      console.error('Erro no logout:', error);
+      console.error("Erro no logout:", error);
     }
   };
 
@@ -99,7 +99,7 @@ export const useAuth = () => {
       await authService.register(params);
       return { success: true };
     } catch (error) {
-      console.error('Erro no registro:', error);
+      console.error("Erro no registro:", error);
       return { success: false, error };
     }
   };

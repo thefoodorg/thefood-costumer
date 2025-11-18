@@ -2,6 +2,7 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
+    "ignoreDeprecations": "6.0",
     "baseUrl": ".",
     "paths": {
       "@components/*": ["src/components/*"],
@@ -15,6 +16,7 @@
       "@config/*": ["src/config/*"],
       "@api/*": ["src/api/*"],
       "@service/*": ["src/services/*"],
+      "@contexts/*": ["src/contexts/*"],
       "@util/*": ["src/util/*"]
     }
   }

@@ -10,14 +10,22 @@ export type RootStackParamList = {
   [TabRoutes.LIST_ORDER]: undefined;
   [AppRoutes.PAYMENT_METHOD]: undefined;
   // [AppRoutes.ONBOARDING]: undefined;
-  [AppRoutes.RESTAURANT_DETAIL]: { id: string };
+  [AppRoutes.VENDOR_DETAIL]: { id: string };
   [AppRoutes.FOOD_COMPLEMENT]: { data: Product };
-  [TabRoutes.CART]: undefined;
+  [AppRoutes.CART]: undefined;
+  [AppRoutes.CHECKOUT]: undefined;
+  [AppRoutes.ADDRESS_SELECT]: undefined;
+  [AppRoutes.ADDRESS_CREATE]: undefined;
+  [AppRoutes.PAYMENT_SELECT]: undefined;
+  [AppRoutes.ADD_CARD]: undefined;
   [AppRoutes.FINDER]: undefined;
   [AuthRoutes.REGISTER]: undefined;
   [AuthRoutes.LOGIN]: undefined;
   [AuthRoutes.PRELOAD]: undefined;
   [AuthRoutes.VERIFY_EMAIL]: undefined;
+  SalesDashboard: undefined;
+  SalesList: undefined;
+  SaleDetail: { orderId: string };
 };
 
 export type Navigation = StackNavigationProp<RootStackParamList>;

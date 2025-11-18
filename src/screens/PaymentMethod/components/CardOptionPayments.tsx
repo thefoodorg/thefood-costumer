@@ -8,24 +8,31 @@ import Animated, {
 import { useTheme } from "@react-navigation/native";
 import AntDesign from "@expo/vector-icons/AntDesign";
 
+import CashIcon from "@assets/card/Cash.png";
+import VisaIcon from "@assets/card/visa.png";
+import HipercardIcon from "@assets/card/hipercard.png";
+import EloIcon from "@assets/card/elo.png";
+import { MaterialIcons } from "@expo/vector-icons";
+
 interface PropsCardOption {
   item: { name: string; selected: boolean };
   onPress: () => void;
 }
 
 const SeachImage: Record<string, any> = {
-  Dinheiro: <Image source={require("@assets/card/Cash.png")} />,
-  Visa: <Image source={require("@assets/card/visa-2.png")} />,
+  PIX: <MaterialIcons name="pix" size={35} color="#32BCAD" />,
+  Dinheiro: <Image source={CashIcon} />,
+  Visa: <Image source={VisaIcon} />,
   Hipercard: (
     <Image
-      source={require("@assets/card/hipercard.png")}
+      source={HipercardIcon}
       style={{ resizeMode: "contain" }}
       className="w-[45px] h-[45px]"
     />
   ),
   Elo: (
     <Image
-      source={require("@assets/card/elo.png")}
+      source={EloIcon}
       style={{ resizeMode: "contain" }}
       className="w-[35px] h-[35px]"
     />

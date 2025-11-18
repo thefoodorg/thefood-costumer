@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import VendorService, { Vendor } from '@services/VendorService';
+import { useState, useEffect } from "react";
+import VendorService, { Vendor } from "@service/VendorService";
 
 export const useVendors = () => {
   const [vendors, setVendors] = useState<Vendor[]>([]);
@@ -15,7 +15,7 @@ export const useVendors = () => {
       const data = await vendorService.getAll();
       setVendors(data);
     } catch (err) {
-      setError('Erro ao carregar estabelecimentos');
+      setError("Erro ao carregar estabelecimentos");
       console.error(err);
     } finally {
       setLoading(false);
@@ -26,7 +26,7 @@ export const useVendors = () => {
     try {
       return await vendorService.getById(id);
     } catch (err) {
-      console.error('Erro ao buscar estabelecimento:', err);
+      console.error("Erro ao buscar estabelecimento:", err);
       throw err;
     }
   };

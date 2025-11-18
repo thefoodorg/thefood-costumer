@@ -25,14 +25,18 @@ import AnimatedButton from "@components/AnimatedButton";
 import { AppRoutes } from "@constantes/routes";
 import { useEffect, useState, useRef } from "react";
 import VendorService, { Vendor, VendorStatus } from "@service/VendorService";
-import CategoryService, { Category as CategoryType } from "@service/CategoryService";
+import CategoryService, {
+  Category as CategoryType,
+} from "@service/CategoryService";
 import ProductService, { Product } from "@service/ProductService";
 
 const VendorDetail = () => {
   const [category, setCategory] = useState(0);
   const [data, setData] = useState<Vendor | undefined>(undefined);
   const [status, setStatus] = useState<VendorStatus | undefined>(undefined);
-  const [categories, setCategories] = useState<CategoryType[]>([]);
+  const [categories, setCategories] = useState<
+    { id: string; name: string; active: boolean }[]
+  >([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const vendorService = new VendorService();
@@ -56,38 +60,34 @@ const VendorDetail = () => {
     setCategories(newCategories);
     const index = newCategories.findIndex((cat) => cat.name === name);
     setCategory(index);
-    
-    console.log('Categoria selecionada:', name, 'Index:', index);
-    console.log('Produtos filtrados:', products.filter(p => p.category_id === newCategories[index]?.id));
   };
 
   const loadVendor = async () => {
     try {
       setLoading(true);
-      const [vendor, vendorStatus, vendorCategories, vendorProducts] = await Promise.all([
-        vendorService.getById(Number(id)),
-        vendorService.getStatus(Number(id)),
-        categoryService.getByVendor(Number(id)),
-        productService.getByVendor(Number(id))
-      ]);
-      
+      const [vendor, vendorStatus, vendorCategories, vendorProducts] =
+        await Promise.all([
+          vendorService.getById(Number(id)),
+          vendorService.getStatus(Number(id)),
+          categoryService.getByVendor(Number(id)),
+          productService.getByVendor(Number(id)),
+        ]);
+
       // Marcar primeira categoria como ativa
-      const categoriesWithActive = vendorCategories.map((cat, index) => ({
-        ...cat,
-        active: index === 0
-      }));
-      
+      const categoriesWithActive = vendorCategories.map(
+        (cat: CategoryType, index: number) => ({
+          id: cat.id.toString(),
+          name: cat.name,
+          active: index === 0,
+        })
+      );
+
       setData(vendor);
       setStatus(vendorStatus);
       setCategories(categoriesWithActive);
       setProducts(vendorProducts);
-      
-      console.log('Vendor:', vendor);
-      console.log('Status:', vendorStatus);
-      console.log('Categories:', categoriesWithActive);
-      console.log('Products:', vendorProducts);
     } catch (error) {
-      console.error('Erro ao carregar estabelecimento:', error);
+      console.error("Erro ao carregar estabelecimento:", error);
     } finally {
       setLoading(false);
     }
@@ -122,11 +122,11 @@ const VendorDetail = () => {
     <SafeAreaView>
       <View className="pb-[10px] relative">
         <View className="ms-[16px]">
-          <AnimatedButton onPress={() => navigation.goBack()}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
             <View className="w-[45px] border border-[#EDEDED] h-[45px]  rounded-[100%] flex justify-center items-center">
               <Image source={Left} className="w-[22px] h-[22px] me-[3px]" />
             </View>
-          </AnimatedButton>
+          </TouchableOpacity>
         </View>
         <View className="absolute h-full w-full flex justify-center items-center">
           <Text className="font-semibold text-[15px]">Detalhes</Text>
@@ -163,7 +163,7 @@ const VendorDetail = () => {
                   </View>
                   <View className="flex flex-row justify-start items-center  gap-2">
                     <Image source={Clock} className="w-[20px] h-[20px]" />
-                    <Text>{data?.delivery_time || '45-55 min'}</Text>
+                    <Text>{data?.delivery_time || "45-55 min"}</Text>
                   </View>
                   <View className="flex flex-row justify-start items-center gap-2">
                     <Image
@@ -171,23 +171,35 @@ const VendorDetail = () => {
                       source={Delivery}
                       className="w-[24px] h-[18px]"
                     />
-                    <Text>R$ {(data?.delivery_fee && typeof data.delivery_fee === 'number') ? data.delivery_fee.toFixed(2).replace('.', ',') : '0,00'}</Text>
+                    <Text>
+                      R${" "}
+                      {data?.delivery_fee &&
+                      typeof data.delivery_fee === "number"
+                        ? data.delivery_fee.toFixed(2).replace(".", ",")
+                        : "0,00"}
+                    </Text>
                   </View>
                   {status && (
                     <View className="flex-row items-center gap-1">
-                      <Animated.View 
+                      <Animated.View
                         style={{
-                          transform: [{ scale: status.is_open ? pulseAnim : 1 }],
+                          transform: [
+                            { scale: status.is_open ? pulseAnim : 1 },
+                          ],
                           width: 8,
                           height: 8,
                           borderRadius: 4,
-                          backgroundColor: status.is_open ? '#10B981' : '#EF4444',
+                          backgroundColor: status.is_open
+                            ? "#10B981"
+                            : "#EF4444",
                         }}
                       />
-                      <Text className={`text-xs font-medium ${
-                        status.is_open ? 'text-green-600' : 'text-red-600'
-                      }`}>
-                        {status.is_open ? 'Aberto' : 'Fechado'}
+                      <Text
+                        className={`text-xs font-medium ${
+                          status.is_open ? "text-green-600" : "text-red-600"
+                        }`}
+                      >
+                        {status.is_open ? "Aberto" : "Fechado"}
                       </Text>
                     </View>
                   )}
@@ -198,32 +210,42 @@ const VendorDetail = () => {
             <Category data={categories} onPress={ChangeCategory} />
           </View>
         }
-        data={status?.is_open ? products.filter(product => {
-          if (!product.is_available) return false;
-          
-          const selectedCategory = categories[category];
-          if (!selectedCategory) return true;
-          
-          // Filtrar por categoria baseado no nome do produto
-          switch (selectedCategory.name) {
-            case 'Pizzas Tradicionais':
-              return product.name.toLowerCase().includes('pizza') && 
-                     (product.name.toLowerCase().includes('margherita') || 
-                      product.name.toLowerCase().includes('calabresa') || 
-                      product.name.toLowerCase().includes('portuguesa'));
-            case 'Pizzas Especiais':
-              return product.name.toLowerCase().includes('pizza') && 
-                     (product.name.toLowerCase().includes('quatro queijos') || 
-                      product.name.toLowerCase().includes('frango'));
-            case 'Bebidas':
-              return product.name.toLowerCase().includes('coca') || 
-                     product.name.toLowerCase().includes('suco');
-            case 'Sobremesas':
-              return product.name.toLowerCase().includes('pudim');
-            default:
-              return true;
-          }
-        }) : []}
+        data={
+          status?.is_open
+            ? products.filter((product) => {
+                if (!product.is_available) return false;
+
+                const selectedCategory = categories[category];
+                if (!selectedCategory) return true;
+
+                // Filtrar por categoria baseado no nome do produto
+                switch (selectedCategory.name) {
+                  case "Pizzas Tradicionais":
+                    return (
+                      product.name.toLowerCase().includes("pizza") &&
+                      (product.name.toLowerCase().includes("margherita") ||
+                        product.name.toLowerCase().includes("calabresa") ||
+                        product.name.toLowerCase().includes("portuguesa"))
+                    );
+                  case "Pizzas Especiais":
+                    return (
+                      product.name.toLowerCase().includes("pizza") &&
+                      (product.name.toLowerCase().includes("quatro queijos") ||
+                        product.name.toLowerCase().includes("frango"))
+                    );
+                  case "Bebidas":
+                    return (
+                      product.name.toLowerCase().includes("coca") ||
+                      product.name.toLowerCase().includes("suco")
+                    );
+                  case "Sobremesas":
+                    return product.name.toLowerCase().includes("pudim");
+                  default:
+                    return true;
+                }
+              })
+            : []
+        }
         numColumns={2}
         className="ps-[16px] pe-[16px] bg-[#f6f6f6]"
         contentContainerStyle={{ paddingBottom: 100 }}
@@ -244,18 +266,31 @@ const VendorDetail = () => {
             <View className="h-[260px]">
               <Image
                 className="w-full h-[130px] rounded-[8px]"
-                source={{ uri: item.images?.[0] || 'https://via.placeholder.com/300x200?text=Sem+Imagem' }}
+                source={{
+                  uri:
+                    item.images?.[0] ||
+                    "https://via.placeholder.com/300x200?text=Sem+Imagem",
+                }}
               />
               <View className="mt-2">
                 <Text className="font-[sen-bold] text-[15px]">{item.name}</Text>
                 <Text className="text-[#646982]">{item.description}</Text>
               </View>
               <View className="absolute bottom-0 flex justify-between flex-row items-end w-full p-2">
-                <Text className="text-[19px] font-[sen-bold]">{`R$ ${item.price ? parseFloat(item.price.toString()).toFixed(2).replace('.', ',') : '0,00'}`}</Text>
+                <Text className="text-[19px] font-[sen-bold]">{`R$ ${item.price ? parseFloat(item.price.toString()).toFixed(2).replace(".", ",") : "0,00"}`}</Text>
                 <AnimatedButton
                   onPress={() => {
                     navigation.navigate(AppRoutes.FOOD_COMPLEMENT, {
-                      data: item,
+                      data: {
+                        ...item,
+                        description: item.description || "",
+                        price:
+                          typeof item.price === "string"
+                            ? parseFloat(item.price)
+                            : item.price,
+                        cooking_time: item.cooking_time || 0,
+                        public_cooking_time: item.public_cooking_time || 0,
+                      },
                     });
                   }}
                 >
@@ -274,7 +309,10 @@ const VendorDetail = () => {
           !status?.is_open ? (
             <View className="flex-1 justify-center items-center py-10">
               <Text className="text-gray-500 text-center">
-                Este estabelecimento está fechado.\n{status?.next_opening ? `Abre ${status.next_opening}` : 'Volte mais tarde para ver o cardápio!'}
+                Este estabelecimento está fechado.\n
+                {status?.next_opening
+                  ? `Abre ${status.next_opening}`
+                  : "Volte mais tarde para ver o cardápio!"}
               </Text>
             </View>
           ) : loading ? (

@@ -4,11 +4,14 @@ import AlertIcon from "@assets/icon/alert-card.png";
 import CartIcon from "@assets/icon/Cart.png";
 import LocationIcon from "@assets/icon/location-tow.png";
 import LocationDown from "@assets/icon/chevron-down.png";
-import { useTheme } from "@react-navigation/native";
+import { useNavigation, useTheme } from "@react-navigation/native";
 import IndicatorBox from "@components/IndicatorBox";
+import { Navigation } from "src/types/RootStackParamList";
+import { AppRoutes } from "@constantes/routes";
 
 const Header = () => {
   const { colors, dark } = useTheme();
+  const navigation = useNavigation<Navigation>();
 
   return (
     <View className="w-[100%] flex-row justify-between items-center">
@@ -31,10 +34,14 @@ const Header = () => {
         <TouchableOpacity activeOpacity={0.7}>
           <Image className="w-[45px] h-[45px]" source={AlertIcon} />
         </TouchableOpacity>
-        {/* <TouchableOpacity activeOpacity={0.7} className="relative">
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() => navigation.navigate(AppRoutes.CART)}
+          className="relative"
+        >
           <IndicatorBox />
           <Image className="w-[45px] h-[45px]" source={CartIcon} />
-        </TouchableOpacity> */}
+        </TouchableOpacity>
       </View>
     </View>
   );

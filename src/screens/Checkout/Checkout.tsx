@@ -1,162 +1,365 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, Alert, ScrollView } from 'react-native';
-import { useCart } from '@hooks/useCart';
-import { useOrders } from '@hooks/useOrders';
-import PaymentService from '@services/PaymentService';
+import AnimatedButton from "@components/AnimatedButton";
+import HeaderComponent from "@components/Header";
+import { AppRoutes } from "@constantes/routes";
+import { useOrders } from "@contexts/OrderContext";
+import { usePayment } from "@contexts/PaymentContext";
+import { useAddresses } from "@hooks/useAddresses";
+import { useCart } from "@hooks/useCart";
+import { useNotifications } from "@hooks/useNotifications";
+import { useNavigation, useTheme } from "@react-navigation/native";
+import { OrderService } from "@service/OrderService";
+import VendorService from "@service/VendorService";
+import { getCardBrand } from "@util/cardUtils";
+import {
+  Banknote,
+  ChevronRight,
+  CreditCard,
+  MapPin,
+  ShoppingCart,
+  Smartphone,
+} from "lucide-react-native";
+import { useState } from "react";
+import {
+  Image,
+  SafeAreaView,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { Navigation } from "src/types/RootStackParamList";
 
-interface CheckoutProps {
-  navigation: any;
-}
+const CheckoutScreen = () => {
+  const { items, getSubtotal, clearCart, getVendorId } = useCart();
+  const { addresses } = useAddresses();
+  const { paymentMethods } = usePayment();
 
-const Checkout: React.FC<CheckoutProps> = ({ navigation }) => {
-  const { items, getSubtotal, getVendorId, clearCart } = useCart();
-  const { createOrder } = useOrders();
-  const [loading, setLoading] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<'PIX' | 'CARD' | 'CASH'>('PIX');
+  const { colors } = useTheme();
+  const navigation = useNavigation<Navigation>();
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [vendorName, setVendorName] = useState<string>("Restaurante");
 
-  const paymentService = new PaymentService();
+  // Primeiro endereço como selecionado (ou null se não houver)
+  const selectedAddress = addresses.length > 0 ? addresses[0] : null;
+
+  // Método de pagamento selecionado
+  const selectedPayment = paymentMethods.find((method) => method.selected);
 
   const subtotal = getSubtotal();
-  const deliveryFee = 5.00; // Valor fixo por enquanto
-  const serviceFee = subtotal * 0.05; // 5% de taxa de serviço
-  const total = subtotal + deliveryFee + serviceFee;
+  const serviceFee = subtotal * 0.05;
+  const deliveryFee = subtotal > 50 ? 0 : 5.9;
+  const total = subtotal + serviceFee + deliveryFee;
 
-  const handleCheckout = async () => {
+  // Debug
+  console.log("Cart items:", items);
+  console.log("Subtotal:", subtotal);
+  console.log("Items length:", items.length);
+
+  const handleConfirmOrder = async () => {
+    if (isProcessing) return; // Evita múltiplas chamadas
+
     if (items.length === 0) {
-      Alert.alert('Erro', 'Carrinho vazio');
+      alert("Adicione itens ao carrinho primeiro");
       return;
     }
 
-    const vendorId = getVendorId();
-    if (!vendorId) {
-      Alert.alert('Erro', 'Estabelecimento não encontrado');
+    if (!selectedPayment) {
+      alert("Selecione um método de pagamento");
       return;
     }
 
-    setLoading(true);
+    if (!selectedAddress) {
+      alert("Selecione um endereço de entrega");
+      return;
+    }
 
+    setIsProcessing(true);
     try {
-      // Criar pedido
-      const orderData = {
-        vendor_id: vendorId,
-        items: items.map(item => ({
-          product_id: item.product.id,
-          quantity: item.quantity,
-          price: item.product.price,
-        })),
-        subtotal,
-        delivery_fee: deliveryFee,
-        service_fee: serviceFee,
-        total,
-      };
-
-      const orderResult = await createOrder(orderData);
-
-      if (!orderResult.success) {
-        throw new Error('Erro ao criar pedido');
+      // 1. Buscar nome do vendor
+      const vendorService = new VendorService();
+      const vendorId = getVendorId();
+      if (vendorId) {
+        try {
+          const vendor = await vendorService.getById(vendorId);
+          setVendorName(vendor.name);
+        } catch (error) {
+          console.log("Erro ao buscar vendor, usando nome padrão");
+        }
       }
 
-      // Processar pagamento
-      const paymentResult = await paymentService.processPayment({
-        order_id: orderResult.order!.id,
-        method: paymentMethod,
-        amount: total,
-      });
+      // 2. Criar pedido na API usando OrderService
+      const orderData = {
+        date: new Date(),
+        restaurant: vendorName,
+        image:
+          items[0]?.product?.images?.[0] || "https://via.placeholder.com/60",
+        status: "pending" as const,
+        estimatedTime: "30-45 min",
+        items: items.map((item) => ({
+          id: item.product.id.toString(),
+          name: item.product.name,
+          quantity: item.quantity,
+          price:
+            typeof item.product.price === "string"
+              ? parseFloat(item.product.price)
+              : item.product.price,
+        })),
+        total,
+        paymentMethod: selectedPayment.title,
+        vendor_id: getVendorId() || 1,
+      };
 
-      // Limpar carrinho
+      const order = await OrderService.createOrder(orderData);
+
+      // 2. Limpar carrinho (não adicionar ao contexto, já está na API)
       clearCart();
 
-      Alert.alert(
-        'Pedido realizado!',
-        `Seu pedido #${orderResult.order!.id} foi criado com sucesso.`,
-        [
-          {
-            text: 'Ver pedidos',
-            onPress: () => navigation.navigate('Order'),
-          },
-        ]
-      );
+      // 3. Criar dados do pagamento para todos os métodos
+      const paymentData = {
+        orderId: parseInt(order.id),
+        method:
+          selectedPayment.type === "pix"
+            ? "PIX"
+            : selectedPayment.type === "cash"
+              ? "CASH"
+              : "CREDIT_CARD",
+        amount: total,
+        creditCard:
+          selectedPayment.type === "credit"
+            ? {
+                holderName: "TESTE APROVADO",
+                number: "4000000000000010",
+                expiryMonth: "12",
+                expiryYear: "30",
+                ccv: "123",
+              }
+            : undefined,
+        creditCardHolderInfo:
+          selectedPayment.type === "credit"
+            ? {
+                name: "Cliente Teste",
+                email: "cliente@test.com",
+                cpfCnpj: "11144477735",
+                postalCode: selectedAddress.zip || "01310-100",
+                addressNumber: selectedAddress.number || "123",
+                phone: "11999999999",
+              }
+            : undefined,
+      };
 
+      // 4. Ir para tela de processamento para todos os métodos
+      (navigation as any).navigate(AppRoutes.PAYMENT_PROCESSING, {
+        paymentData,
+      });
     } catch (error) {
-      console.error('Erro no checkout:', error);
-      Alert.alert('Erro', 'Não foi possível finalizar o pedido. Tente novamente.');
+      console.error("Erro detalhado ao processar pedido:", error);
+      alert(`Erro ao processar pedido: ${error.message || "Tente novamente"}`);
     } finally {
-      setLoading(false);
+      setIsProcessing(false);
     }
   };
 
-  const PaymentMethodButton = ({ method, label }: { method: 'PIX' | 'CARD' | 'CASH', label: string }) => (
-    <TouchableOpacity
-      className={`p-4 rounded-lg border-2 mb-3 ${
-        paymentMethod === method ? 'border-orange-500 bg-orange-50' : 'border-gray-200 bg-white'
-      }`}
-      onPress={() => setPaymentMethod(method)}
-    >
-      <Text className={`font-medium ${paymentMethod === method ? 'text-orange-600' : 'text-gray-700'}`}>
-        {label}
-      </Text>
-    </TouchableOpacity>
-  );
-
   return (
-    <ScrollView className="flex-1 bg-gray-50">
-      <View className="p-4">
-        {/* Resumo do pedido */}
-        <View className="bg-white rounded-lg p-4 mb-4">
-          <Text className="text-lg font-semibold mb-3">Resumo do pedido</Text>
-          
-          {items.map((item) => (
-            <View key={item.product.id} className="flex-row justify-between items-center py-2">
-              <View className="flex-1">
-                <Text className="font-medium">{item.product.name}</Text>
-                <Text className="text-gray-600 text-sm">Qtd: {item.quantity}</Text>
-              </View>
-              <Text className="font-medium">R$ {item.total.toFixed(2)}</Text>
-            </View>
-          ))}
+    <SafeAreaView className="flex-1 bg-[#fff]">
+      <View className="px-4 py-2">
+        <HeaderComponent title="Checkout" noBack={false} />
+      </View>
 
-          <View className="border-t border-gray-200 mt-3 pt-3">
-            <View className="flex-row justify-between py-1">
-              <Text className="text-gray-600">Subtotal</Text>
-              <Text>R$ {subtotal.toFixed(2)}</Text>
+      <ScrollView className="flex-1 px-4 pt-3">
+        {/* Resumo do Pedido */}
+        <View
+          className="bg-white rounded-[15px] p-5 mb-2"
+          style={{
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.1,
+            shadowRadius: 8,
+            elevation: 3,
+          }}
+        >
+          <View className="flex-row items-center justify-between mb-4">
+            <View className="flex-row items-center">
+              <ShoppingCart size={24} color={colors.primary} />
+              <Text className="text-[18px] font-bold ml-3">
+                Resumo do Pedido
+              </Text>
             </View>
-            <View className="flex-row justify-between py-1">
-              <Text className="text-gray-600">Taxa de entrega</Text>
-              <Text>R$ {deliveryFee.toFixed(2)}</Text>
-            </View>
-            <View className="flex-row justify-between py-1">
-              <Text className="text-gray-600">Taxa de serviço</Text>
-              <Text>R$ {serviceFee.toFixed(2)}</Text>
-            </View>
-            <View className="flex-row justify-between py-2 border-t border-gray-200 mt-2">
-              <Text className="font-semibold text-lg">Total</Text>
-              <Text className="font-semibold text-lg">R$ {total.toFixed(2)}</Text>
+          </View>
+          {items.length === 0 ? (
+            <Text className="text-center text-gray-500 py-4">
+              Nenhum item no carrinho
+            </Text>
+          ) : (
+            items.map((item, index) => (
+              <View
+                key={index}
+                className="flex-row justify-between items-center py-3 border-b border-gray-100 last:border-b-0"
+              >
+                <View className="flex-1">
+                  <Text className="text-[16px] font-medium">
+                    {item.quantity}x {item.product.name}
+                  </Text>
+                  <Text className="text-[14px] text-gray-500 mt-1">
+                    {item.product.description}
+                  </Text>
+                  <Text
+                    className="text-[16px] font-bold mt-2"
+                    style={{ color: colors.primary }}
+                  >
+                    R$ {item.total.toFixed(2).replace(".", ",")}
+                  </Text>
+                </View>
+              </View>
+            ))
+          )}
+        </View>
+
+        {/* Endereço de Entrega */}
+        <TouchableOpacity
+          className="bg-white rounded-[15px] p-5 mb-2 relative"
+          style={{
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.1,
+            shadowRadius: 8,
+            elevation: 3,
+          }}
+          activeOpacity={0.7}
+          onPress={() => navigation.navigate(AppRoutes.ADDRESS_SELECT)}
+        >
+          <View className="flex-row items-center mb-3">
+            <MapPin size={24} color={colors.primary} />
+            <Text className="text-[18px] font-bold ml-3">
+              Endereço de Entrega
+            </Text>
+          </View>
+          <View className="absolute h-[101px] right-[12px] flex justify-center items-center">
+            <ChevronRight size={24} color="#9CA3AF" />
+          </View>
+          <View className="ml-9">
+            {selectedAddress ? (
+              <>
+                <Text className="text-[16px] font-medium text-gray-800">
+                  {selectedAddress.getFullAddress()}
+                </Text>
+                <Text className="text-[14px] text-gray-500 mt-1">
+                  {selectedAddress.getLocationString()}
+                </Text>
+              </>
+            ) : (
+              <Text className="text-[16px] text-gray-500">
+                Selecione um endereço
+              </Text>
+            )}
+          </View>
+        </TouchableOpacity>
+
+        {/* Método de Pagamento */}
+        <TouchableOpacity
+          className="bg-white rounded-[15px] p-5 mb-3 relative"
+          style={{
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.1,
+            shadowRadius: 8,
+            elevation: 3,
+          }}
+          activeOpacity={0.7}
+          onPress={() => navigation.navigate(AppRoutes.PAYMENT_SELECT)}
+        >
+          <View className="flex-row items-center mb-3">
+            {selectedPayment?.type === "pix" ? (
+              <Smartphone size={24} color={colors.primary} />
+            ) : selectedPayment?.type === "cash" ? (
+              <Banknote size={24} color={colors.primary} />
+            ) : selectedPayment?.cardNumber ? (
+              <Image
+                source={getCardBrand(selectedPayment.cardNumber)?.icon}
+                style={{ width: 40, height: 28 }}
+                resizeMode="contain"
+              />
+            ) : (
+              <CreditCard size={24} color={colors.primary} />
+            )}
+            <Text className="text-[18px] font-bold ml-1">
+              Método de Pagamento
+            </Text>
+          </View>
+          <View className="absolute h-[101px] right-[14px] flex justify-center items-center">
+            <ChevronRight size={24} color="#9CA3AF" />
+          </View>
+          <View className="ml-9">
+            <Text className="text-[16px] font-medium text-gray-800">
+              {selectedPayment?.title || "Selecione um método"}
+            </Text>
+            <Text className="text-[14px] text-gray-500 mt-1">
+              {selectedPayment?.details || "Nenhum método selecionado"}
+            </Text>
+          </View>
+        </TouchableOpacity>
+
+        {/* Resumo de Valores */}
+        <View
+          className="bg-white rounded-[15px] p-5 mb-4"
+          style={{
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.1,
+            shadowRadius: 8,
+            elevation: 3,
+          }}
+        >
+          <Text className="text-[18px] font-bold mb-3">Resumo de Valores</Text>
+
+          <View className="flex-row justify-between py-1">
+            <Text className="text-[16px]">Subtotal</Text>
+            <Text className="text-[16px]">
+              R$ {subtotal.toFixed(2).replace(".", ",")}
+            </Text>
+          </View>
+
+          <View className="flex-row justify-between py-1">
+            <Text className="text-[16px]">Taxa de serviço</Text>
+            <Text className="text-[16px]">
+              R$ {serviceFee.toFixed(2).replace(".", ",")}
+            </Text>
+          </View>
+
+          <View className="flex-row justify-between py-1">
+            <Text className="text-[16px]">Entrega</Text>
+            <Text className="text-[16px]">
+              {deliveryFee === 0
+                ? "Grátis"
+                : `R$ ${deliveryFee.toFixed(2).replace(".", ",")}`}
+            </Text>
+          </View>
+
+          <View className="border-t border-gray-200 mt-2 pt-2">
+            <View className="flex-row justify-between">
+              <Text className="text-[20px] font-bold">Total</Text>
+              <Text className="text-[20px] font-bold">
+                R$ {total.toFixed(2).replace(".", ",")}
+              </Text>
             </View>
           </View>
         </View>
+      </ScrollView>
 
-        {/* Método de pagamento */}
-        <View className="bg-white rounded-lg p-4 mb-4">
-          <Text className="text-lg font-semibold mb-3">Método de pagamento</Text>
-          
-          <PaymentMethodButton method="PIX" label="PIX" />
-          <PaymentMethodButton method="CARD" label="Cartão de crédito/débito" />
-          <PaymentMethodButton method="CASH" label="Dinheiro na entrega" />
-        </View>
-
-        {/* Botão finalizar */}
-        <TouchableOpacity
-          className={`p-4 rounded-lg ${loading ? 'bg-gray-400' : 'bg-orange-500'}`}
-          onPress={handleCheckout}
-          disabled={loading}
-        >
-          <Text className="text-white text-center font-semibold text-lg">
-            {loading ? 'Processando...' : `Finalizar pedido - R$ ${total.toFixed(2)}`}
-          </Text>
-        </TouchableOpacity>
+      {/* Botão Confirmar Pedido */}
+      <View className="px-4 pb-4">
+        <AnimatedButton onPress={handleConfirmOrder}>
+          <View
+            style={{ backgroundColor: colors.primary }}
+            className="h-[56px] rounded-[100px] w-full flex justify-center items-center"
+          >
+            <Text className="text-white text-[18px] font-semibold">
+              Confirmar Pedido - R$ {total.toFixed(2).replace(".", ",")}
+            </Text>
+          </View>
+        </AnimatedButton>
       </View>
-    </ScrollView>
+    </SafeAreaView>
   );
 };
 
-export default Checkout;
+export default CheckoutScreen;

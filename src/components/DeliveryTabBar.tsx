@@ -47,14 +47,6 @@ const Icon = ({ name, isFocused }: { name: string; isFocused: boolean }) => {
           className="w-[24px] h-[24px]"
         />
       );
-    case TabRoutes.CART:
-      return (
-        <Image
-          style={{ tintColor: isFocused ? colors.primary : colors.text }}
-          source={require("@assets/icon/shopping-car-2.png")}
-          className="w-[24px] h-[24px]"
-        />
-      );
 
     default:
       return (

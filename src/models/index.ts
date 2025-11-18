@@ -1,0 +1,12 @@
+export { DeliveryAddress } from './delivery-address.model';
+export { Payment, PaymentMethod } from './payment.model';
+export { Product } from './product.model';
+export { Restaurant } from './restaurant.model';
+export { User } from './user.model';
+export { Order } from './order.model';
+export { OrderItem } from './order-item.model';
+export { Category } from './category.model';
+export { Complement } from './complement.model';
+export { ComplementGroup } from './complement-group.model';
+export { Option } from './option.model';
+export { Location } from './location.model';

@@ -17,6 +17,9 @@ import { Inter_400Regular, Inter_500Medium } from "@expo-google-fonts/inter";
 import ShoppingCarComponent from "@components/ShoppingCarComponent";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AuthProvider, useAuth } from "../contexts/AuthContext";
+import { CartProvider } from "../contexts/CartContext";
+import { PaymentProvider } from "../contexts/PaymentContext";
+import { OrderProvider } from "../contexts/OrderContext";
 
 // Mantém splash até fontes carregarem
 SplashScreen.preventAutoHideAsync();
@@ -55,7 +58,13 @@ function AppContent() {
 export default function RootLayout() {
   return (
     <AuthProvider>
-      <AppContent />
+      <CartProvider>
+        <PaymentProvider>
+          <OrderProvider>
+            <AppContent />
+          </OrderProvider>
+        </PaymentProvider>
+      </CartProvider>
     </AuthProvider>
   );
 }

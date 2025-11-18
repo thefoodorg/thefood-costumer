@@ -1,43 +1,45 @@
-import { useState, useEffect } from 'react';
-import OrderService, { Order, CreateOrderRequest } from '@services/OrderService';
+import { useState, useEffect } from "react";
+import { OrderService } from "@service/OrderService";
+import { Order } from "@models/order.model";
 
 export const useOrders = () => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const orderService = new OrderService();
+  // OrderService uses static methods
 
   const fetchOrders = async () => {
     try {
       setLoading(true);
       setError(null);
-      const data = await orderService.getMyOrders();
+      const data = await OrderService.getOrders();
       setOrders(data);
     } catch (err) {
-      setError('Erro ao carregar pedidos');
+      setError("Erro ao carregar pedidos");
       console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
-  const createOrder = async (orderData: CreateOrderRequest) => {
+  const createOrder = async (orderData: any) => {
     try {
-      const newOrder = await orderService.create(orderData);
-      setOrders(prev => [newOrder, ...prev]);
+      const newOrder = await OrderService.createOrder(orderData);
+      setOrders((prev) => [newOrder, ...prev]);
       return { success: true, order: newOrder };
     } catch (err) {
-      console.error('Erro ao criar pedido:', err);
+      console.error("Erro ao criar pedido:", err);
       return { success: false, error: err };
     }
   };
 
   const getOrderById = async (id: number) => {
     try {
-      return await orderService.getById(id);
+      // OrderService doesn't have getById method
+      throw new Error('Method not implemented');
     } catch (err) {
-      console.error('Erro ao buscar pedido:', err);
+      console.error("Erro ao buscar pedido:", err);
       throw err;
     }
   };
